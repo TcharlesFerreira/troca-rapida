@@ -219,6 +219,11 @@ O projeto foi feito para a mudança ser pequena: toda configuração vem de vari
    - para a **demonstração pública**: `DEMO_PUBLICA=true` e `CRON_SECRET` (outro valor aleatório). **Não** defina `EMPRESA_NOME`/`ADMIN_*`: o banco da demonstração só tem dados fictícios.
 4. Publique (*Deploy*). Com `DEMO_PUBLICA=true`, a tela de login ganha o botão **Entrar na demonstração**, e o [Cron da Vercel](vercel.json) recria os dados fictícios todo dia às 3h (horário de Brasília). Na demonstração, ninguém consegue excluir nem importar cadastros.
 5. **Sistema de verdade (com clientes reais):** use outro projeto e outro banco, **sem** `DEMO_PUBLICA`, com `EMPRESA_NOME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` para criar a primeira oficina.
+6. **Levar uma oficina que já existe no seu computador** (clientes, carros, ordens e trocas, com o histórico): depois do primeiro deploy, coloque no `.env` local `DESTINO_DATABASE_URL` com o valor da `DATABASE_URL_UNPOOLED` do banco novo e rode [scripts/copiar-oficina.ts](scripts/copiar-oficina.ts). A cópia vai de banco para banco (nada passa pelo git), é tudo ou nada e mostra só contagens. Nesse caso não defina `EMPRESA_NOME`/`ADMIN_*`: a conta do administrador vai junto, com a mesma senha.
+   ```bash
+   npx tsx scripts/copiar-oficina.ts "Nome da oficina"              # confere
+   npx tsx scripts/copiar-oficina.ts "Nome da oficina" --confirmar  # copia
+   ```
 
 Supabase também serve: use a conexão do *Session pooler* (porta 5432) em `DATABASE_URL`.
 
