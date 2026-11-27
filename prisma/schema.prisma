@@ -58,6 +58,8 @@ model Empresa {
   veiculos Veiculo[]
   ordens   OrdemServico[]
   pedidosCarro PedidoCarro[]
+  whatsapp     ConfigWhatsapp?
+  enviosWhatsapp EnvioWhatsapp[]
 
   @@map("empresas")
 }
@@ -94,6 +96,8 @@ model Cliente {
   telefone     String?
   email        String?
   endereco     String?
+  /// O cliente pediu para não receber mensagens da oficina pelo WhatsApp.
+  whatsappRecusado Boolean @default(false)
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
@@ -103,6 +107,7 @@ model Cliente {
   empresa      Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
   veiculos     Veiculo[]
   solicitacoes SolicitacaoVinculo[]
+  enviosWhatsapp EnvioWhatsapp[]
 
   @@unique([empresaId, cpf])
   @@unique([empresaId, usuarioId])
@@ -156,6 +161,7 @@ model Veiculo {
   empresa Empresa        @relation(fields: [empresaId], references: [id], onDelete: Restrict)
   cliente Cliente        @relation(fields: [clienteId], references: [id], onDelete: Restrict)
   ordens  OrdemServico[]
+  enviosWhatsapp EnvioWhatsapp[]
 
   @@unique([empresaId, placa])
   @@index([clienteId])
@@ -220,6 +226,7 @@ model TrocaOleo {
 
   ordemServico OrdemServico      @relation(fields: [ordemServicoId], references: [id], onDelete: Cascade)
   recomendacao RecomendacaoOleo? @relation(fields: [recomendacaoOleoId], references: [id], onDelete: SetNull)
+  enviosWhatsapp EnvioWhatsapp[]
 
   @@map("trocas_oleo")
 }
@@ -354,4 +361,49 @@ model PedidoCarro {
   @@unique([empresaId, marca, modelo, motor, ano])
   @@index([empresaId, resolvido])
   @@map("pedidos_carro")
+}
+
+/// Conta do WhatsApp (API oficial da Meta) da oficina. O token fica cifrado; nunca volta para a tela.
+model ConfigWhatsapp {
+  empresaId     String   @id
+  /// "Identificação do número de telefone" no painel da Meta.
+  phoneNumberId String
+  /// Token de acesso cifrado (AES-256-GCM, chave derivada do AUTH_SECRET).
+  tokenCifrado  String
+  /// Últimos 4 caracteres do token, só para a oficina reconhecer qual está salvo.
+  tokenFinal    String
+  /// Nome do modelo de mensagem aprovado na Meta para o lembrete da troca.
+  modeloLembrete String  @default("lembrete_troca_oleo")
+  idioma        String   @default("pt_BR")
+  atualizadoEm  DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  @@map("config_whatsapp")
+}
+
+/// Cada mensagem mandada pelo WhatsApp (ou a tentativa que deu erro). Não guarda o texto nem o telefone.
+model EnvioWhatsapp {
+  id          String   @id @default(cuid())
+  empresaId   String
+  clienteId   String
+  veiculoId   String
+  /// Troca que gerou o lembrete: impede mandar o mesmo lembrete duas vezes.
+  trocaOleoId String?
+  tipo        String   @default("LEMBRETE_TROCA")
+  /// ENVIADO ou ERRO.
+  status      String
+  /// Identificador da mensagem na Meta (wamid).
+  mensagemId  String?
+  erro        String?
+  criadoEm    DateTime @default(now())
+
+  empresa Empresa    @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  cliente Cliente    @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  veiculo Veiculo    @relation(fields: [veiculoId], references: [id], onDelete: Cascade)
+  troca   TrocaOleo? @relation(fields: [trocaOleoId], references: [id], onDelete: SetNull)
+
+  @@unique([trocaOleoId, tipo])
+  @@index([empresaId, criadoEm])
+  @@map("envios_whatsapp")
 }

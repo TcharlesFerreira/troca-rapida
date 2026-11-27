@@ -32,6 +32,7 @@ const placaDemo = (i: number) => `DEM${i % 10}${LETRAS[Math.floor(i / 10) % 26]}
 async function limparDemo(db: Prisma.TransactionClient, empresaId: string) {
   const veiculos = await db.veiculo.findMany({ where: { empresaId }, select: { id: true } });
   const ids = veiculos.map((v) => v.id);
+  await db.envioWhatsapp.deleteMany({ where: { empresaId } });
   await db.ordemServico.deleteMany({ where: { veiculoId: { in: ids } } }); // troca e histórico vão junto
   await db.veiculo.deleteMany({ where: { empresaId } });
   await db.cliente.deleteMany({ where: { empresaId } });
